@@ -11,3 +11,5 @@ databaseChangeLog:
       file: db/changelog/changes/005-quartz-and-scheduled-tasks.yaml
   - include:
       file: db/changelog/changes/006-resilience-idempotency-shedlock.yaml
+  - include:
+      file: db/changelog/changes/007-auditing-and-batch-import.yaml

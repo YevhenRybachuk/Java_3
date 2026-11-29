@@ -1,6 +1,19 @@
 spring:
   application:
     name: subscription-service
+  batch:
+    job:
+      # Job запускається лише REST-запитом адміністратора, а не автоматично під час старту.
+      enabled: false
+    jdbc:
+      # Таблиці Spring Batch створює Liquibase-міграція, а не вбудований SQL-ініціалізатор.
+      initialize-schema: never
+  servlet:
+    multipart:
+      # Файл обробляється потоково з диска, тому допустимий великий CSV не тримається в пам'яті.
+      max-file-size: 2GB
+      max-request-size: 2GB
+      file-size-threshold: 0B
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3307/subscriptiondb}
     username: ${DB_USERNAME:root}
@@ -32,6 +45,11 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/subscription-tracker}
 server:
   port: 8080
+app:
+  import:
+    directory: ${IMPORT_DIRECTORY:./imports}
+    chunk-size: ${IMPORT_CHUNK_SIZE:100}
+    skip-limit: ${IMPORT_SKIP_LIMIT:25}
 interservice:
   # Вибір реалізації портів: http (за замовчуванням) або grpc.
   adapter: ${INTERSERVICE_ADAPTER:http}

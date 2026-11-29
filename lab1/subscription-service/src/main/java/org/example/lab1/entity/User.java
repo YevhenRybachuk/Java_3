@@ -10,14 +10,19 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.NotAudited;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Audited
+@AuditTable("users_aud")
 @Table(name = "users")
-public class User {
+public class User extends AuditedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -26,6 +31,8 @@ public class User {
     private String username;
 
     @Column(nullable = false, unique = true)
+    // Email є персональними даними для актуальних сповіщень, тож його не дублюємо в історії ревізій.
+    @NotAudited
     private String email;
 
     @Column(nullable = false)
