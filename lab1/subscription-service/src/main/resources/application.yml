@@ -46,6 +46,12 @@ spring:
 server:
   port: 8080
 app:
+  reporting:
+    # Ліміт обмежує одночасне споживання пам'яті великим адміністративним звітом.
+    max-records: ${REPORT_MAX_RECORDS:5000}
+    zone: ${REPORT_TIME_ZONE:Europe/Kyiv}
+    # Каталог слід зберігати на постійному томі контейнера, щоб ключі переживали перезапуск.
+    idempotent-directory: ${REPORT_STORAGE_DIRECTORY:./report-storage}
   import:
     directory: ${IMPORT_DIRECTORY:./imports}
     chunk-size: ${IMPORT_CHUNK_SIZE:100}

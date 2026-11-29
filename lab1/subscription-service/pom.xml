@@ -97,6 +97,24 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
+        <!-- FreeMarker підставляє окремі DTO у HTML-шаблони PDF-звітів. -->
+        <dependency>
+            <groupId>org.freemarker</groupId>
+            <artifactId>freemarker</artifactId>
+            <version>2.3.35</version>
+        </dependency>
+        <!-- OpenHTMLtoPDF рендерить HTML/CSS у PDF на базі PDFBox 3. -->
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.2.0</version>
+        </dependency>
+        <!-- Шрифт з підтримкою кирилиці постачається разом із застосунком. -->
+        <dependency>
+            <groupId>com.helger.font</groupId>
+            <artifactId>ph-fonts-roboto</artifactId>
+            <version>5.0.0</version>
+        </dependency>
         <dependency>
             <groupId>org.thymeleaf.extras</groupId>
             <artifactId>thymeleaf-extras-springsecurity6</artifactId>
