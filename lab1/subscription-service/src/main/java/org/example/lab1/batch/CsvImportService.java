@@ -17,8 +17,8 @@ import org.springframework.batch.core.job.JobInstance;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.core.step.StepExecution;
-import org.springframework.batch.core.repository.explore.JobExplorer;
-import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.launch.JobInstanceAlreadyCompleteException;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -32,17 +32,17 @@ public class CsvImportService {
     private static final String JOB_NAME = "subscriptionCsvImport";
     private static final int INSTANCE_PAGE_SIZE = 100;
 
-    private final JobLauncher jobLauncher;
-    private final JobExplorer jobExplorer;
+    private final JobOperator jobOperator;
+    private final JobRepository jobRepository;
     private final Job importJob;
     private final Path importDirectory;
 
-    public CsvImportService(@Qualifier("csvImportJobLauncher") JobLauncher jobLauncher,
-                            JobExplorer jobExplorer,
+    public CsvImportService(@Qualifier("csvImportJobOperator") JobOperator jobOperator,
+                            JobRepository jobRepository,
                             @Qualifier("subscriptionCsvImportJob") Job importJob,
                             @Value("${app.import.directory:./imports}") String importDirectory) {
-        this.jobLauncher = jobLauncher;
-        this.jobExplorer = jobExplorer;
+        this.jobOperator = jobOperator;
+        this.jobRepository = jobRepository;
         this.importJob = importJob;
         this.importDirectory = Path.of(importDirectory).toAbsolutePath().normalize();
     }
@@ -73,7 +73,7 @@ public class CsvImportService {
                     .addString("originalFilename", originalFilename, false);
             if (allowRerun) parameters.addString("rerunToken", UUID.randomUUID().toString(), true);
 
-            return jobLauncher.run(importJob, parameters.toJobParameters());
+            return jobOperator.start(importJob, parameters.toJobParameters());
         } catch (DuplicateImportException | IllegalArgumentException failure) {
             throw failure;
         } catch (JobExecutionAlreadyRunningException | JobInstanceAlreadyCompleteException failure) {
@@ -89,7 +89,7 @@ public class CsvImportService {
     }
 
     public ImportStatusResponse status(long executionId) {
-        JobExecution execution = jobExplorer.getJobExecution(executionId);
+        JobExecution execution = jobRepository.getJobExecution(executionId);
         if (execution == null || !JOB_NAME.equals(execution.getJobInstance().getJobName())) {
             throw new ImportExecutionNotFoundException(executionId);
         }
@@ -111,10 +111,10 @@ public class CsvImportService {
     private boolean hasPreviousExecution(String hash, boolean allowRerun) {
         int start = 0;
         while (true) {
-            List<JobInstance> instances = jobExplorer.getJobInstances(JOB_NAME, start, INSTANCE_PAGE_SIZE);
+            List<JobInstance> instances = jobRepository.getJobInstances(JOB_NAME, start, INSTANCE_PAGE_SIZE);
             if (instances.isEmpty()) return false;
             for (JobInstance instance : instances) {
-                for (JobExecution execution : jobExplorer.getJobExecutions(instance)) {
+                for (JobExecution execution : jobRepository.getJobExecutions(instance)) {
                     JobParameters params = execution.getJobParameters();
                     if (!hash.equals(params.getString("fileHash"))) continue;
                     if (execution.isRunning() || !allowRerun) return true;

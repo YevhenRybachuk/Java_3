@@ -5,12 +5,14 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.batch.core.configuration.JobRegistry;
+import org.springframework.batch.core.configuration.support.MapJobRegistry;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.builder.JobBuilder;
-import org.springframework.batch.core.launch.JobLauncher;
-import org.springframework.batch.core.launch.support.TaskExecutorJobLauncher;
+import org.springframework.batch.core.launch.JobOperator;
+import org.springframework.batch.core.launch.support.TaskExecutorJobOperator;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.file.FlatFileItemReader;
@@ -34,13 +36,20 @@ public class CsvImportJobConfiguration {
     private final ImportSkipListener skipListener;
 
     @Bean
-    public JobLauncher csvImportJobLauncher(JobRepository jobRepository, TaskExecutor csvImportTaskExecutor)
+    public JobRegistry batchJobRegistry() {
+        return new MapJobRegistry();
+    }
+
+    @Bean
+    public JobOperator csvImportJobOperator(JobRepository jobRepository, JobRegistry batchJobRegistry,
+                                            TaskExecutor csvImportTaskExecutor)
             throws Exception {
-        TaskExecutorJobLauncher launcher = new TaskExecutorJobLauncher();
-        launcher.setJobRepository(jobRepository);
-        launcher.setTaskExecutor(csvImportTaskExecutor);
-        launcher.afterPropertiesSet();
-        return launcher;
+        TaskExecutorJobOperator operator = new TaskExecutorJobOperator();
+        operator.setJobRepository(jobRepository);
+        operator.setJobRegistry(batchJobRegistry);
+        operator.setTaskExecutor(csvImportTaskExecutor);
+        operator.afterPropertiesSet();
+        return operator;
     }
 
     @Bean
@@ -68,7 +77,8 @@ public class CsvImportJobConfiguration {
                                           @Value("${app.import.chunk-size:100}") int chunkSize,
                                           @Value("${app.import.skip-limit:25}") int skipLimit) {
         return new StepBuilder("subscriptionCsvImportStep", jobRepository)
-                .<CsvSubscriptionRow, ImportedSubscription>chunk(chunkSize, transactionManager)
+                .<CsvSubscriptionRow, ImportedSubscription>chunk(chunkSize)
+                .transactionManager(transactionManager)
                 .reader(csvSubscriptionReader)
                 .processor(processor)
                 .writer(writer)

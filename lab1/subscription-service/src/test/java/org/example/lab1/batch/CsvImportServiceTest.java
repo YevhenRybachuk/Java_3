@@ -25,8 +25,8 @@ import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.job.JobInstance;
 import org.springframework.batch.core.job.parameters.JobParameters;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
-import org.springframework.batch.core.repository.explore.JobExplorer;
-import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.batch.core.repository.JobRepository;
+import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.batch.core.job.Job;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -36,22 +36,22 @@ class CsvImportServiceTest {
     @TempDir
     Path importDirectory;
 
-    private JobLauncher launcher;
-    private JobExplorer explorer;
+    private JobOperator operator;
+    private JobRepository jobRepository;
     private Job job;
     private CsvImportService importService;
 
     @BeforeEach
     void setUp() {
-        launcher = mock(JobLauncher.class);
-        explorer = mock(JobExplorer.class);
+        operator = mock(JobOperator.class);
+        jobRepository = mock(JobRepository.class);
         job = mock(Job.class);
-        importService = new CsvImportService(launcher, explorer, job, importDirectory.toString());
-        when(explorer.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of());
+        importService = new CsvImportService(operator, jobRepository, job, importDirectory.toString());
+        when(jobRepository.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of());
         JobExecution accepted = mock(JobExecution.class);
         when(accepted.getId()).thenReturn(51L);
         try {
-            when(launcher.run(any(Job.class), any(JobParameters.class))).thenReturn(accepted);
+            when(operator.start(any(Job.class), any(JobParameters.class))).thenReturn(accepted);
         } catch (Exception failure) {
             throw new AssertionError(failure);
         }
@@ -65,7 +65,7 @@ class CsvImportServiceTest {
         assertEquals(51L, result.getId());
         String hash = sha256(CSV);
         assertEquals(CSV, Files.readString(importDirectory.resolve(hash + ".csv")));
-        verify(launcher).run(any(Job.class), any(JobParameters.class));
+        verify(operator).start(any(Job.class), any(JobParameters.class));
     }
 
     @Test
@@ -74,7 +74,7 @@ class CsvImportServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> importService.start(upload("..\\outside.csv", CSV), false));
 
-        verify(launcher, never()).run(any(Job.class), any(JobParameters.class));
+        verify(operator, never()).start(any(Job.class), any(JobParameters.class));
     }
 
     @Test
@@ -92,15 +92,15 @@ class CsvImportServiceTest {
         JobParameters previousParameters = new JobParametersBuilder()
                 .addString("fileHash", sha256(CSV), true)
                 .toJobParameters();
-        when(explorer.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of(instance));
-        when(explorer.getJobExecutions(instance)).thenReturn(List.of(previousExecution));
+        when(jobRepository.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of(instance));
+        when(jobRepository.getJobExecutions(instance)).thenReturn(List.of(previousExecution));
         when(previousExecution.getJobParameters()).thenReturn(previousParameters);
         when(previousExecution.isRunning()).thenReturn(false);
 
         assertThrows(DuplicateImportException.class,
                 () -> importService.start(upload("again.csv", CSV), false));
 
-        verify(launcher, never()).run(any(Job.class), any(JobParameters.class));
+        verify(operator, never()).start(any(Job.class), any(JobParameters.class));
     }
 
     @Test
@@ -111,15 +111,15 @@ class CsvImportServiceTest {
         JobParameters previousParameters = new JobParametersBuilder()
                 .addString("fileHash", sha256(CSV), true)
                 .toJobParameters();
-        when(explorer.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of(instance));
-        when(explorer.getJobExecutions(instance)).thenReturn(List.of(previousExecution));
+        when(jobRepository.getJobInstances("subscriptionCsvImport", 0, 100)).thenReturn(List.of(instance));
+        when(jobRepository.getJobExecutions(instance)).thenReturn(List.of(previousExecution));
         when(previousExecution.getJobParameters()).thenReturn(previousParameters);
         when(previousExecution.isRunning()).thenReturn(false);
 
         var result = importService.start(upload("again.csv", CSV), true);
 
         assertEquals(51L, result.getId());
-        verify(launcher).run(any(Job.class), any(JobParameters.class));
+        verify(operator).start(any(Job.class), any(JobParameters.class));
     }
 
     @Test
