@@ -13,3 +13,8 @@
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/subscription-tracker}
 server:
   port: 8082
+interservice:
+  grpc:
+    server:
+      enabled: ${GRPC_SERVER_ENABLED:false}
+      port: ${GRPC_SERVER_PORT:9090}
