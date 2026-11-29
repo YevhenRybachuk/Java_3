@@ -34,6 +34,8 @@ spring:
           keycloak:
             client-id: ${KEYCLOAK_CLIENT_ID:subscription-ui}
             client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+            # За замовчуванням Keycloak-клієнт публічний; confidential-режим задається через змінну середовища.
+            client-authentication-method: ${KEYCLOAK_CLIENT_AUTH_METHOD:none}
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope: openid, profile, email

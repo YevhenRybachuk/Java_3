@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-normalize-revinfo-table-name
+      author: codex
+      changes:
+        # Hibernate звертається до нецитованої назви revinfo у нижньому регістрі.
+        # Нормалізуємо створену попередньою міграцією назву, щоб вона працювала і на Linux.
+        - renameTable:
+            oldTableName: REVINFO
+            newTableName: revinfo

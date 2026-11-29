@@ -78,12 +78,13 @@ public class SubscriptionReportService {
     @Transactional(readOnly = true)
     public byte[] adminCsv() {
         List<Subscription> subscriptions = loadBoundedList();
-        StringBuilder csv = new StringBuilder("\uFEFFID;Назва;Власник;Категорія;Дата списання;Ціна (грн)\r\n");
+        StringBuilder csv = new StringBuilder("\uFEFFID;Назва;Власник;Категорія;Створено;Наступне списання;Ціна (грн)\r\n");
         for (Subscription subscription : subscriptions) {
             ReportLineDto row = line(subscription);
             csv.append(subscription.getId()).append(';').append(csvCell(row.name())).append(';')
                     .append(csvCell(row.owner())).append(';').append(csvCell(row.category())).append(';')
-                    .append(csvCell(row.billingDate())).append(';').append(csvCell(row.price())).append("\r\n");
+                    .append(csvCell(row.createdAt())).append(';').append(csvCell(row.billingDate()))
+                    .append(';').append(csvCell(row.price())).append("\r\n");
         }
         return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
     }
@@ -118,8 +119,10 @@ public class SubscriptionReportService {
     }
 
     private ReportLineDto line(Subscription subscription) {
+        // Дату створення беремо з аудиту; billingDate — це майбутня дата наступного списання.
+        String createdAt = DATE_TIME_FORMAT.format(subscription.getCreatedAt().atZone(zone));
         return new ReportLineDto(subscription.getId().toString(), subscription.getName(), subscription.getUser().getUsername(),
-                subscription.getCategory().getName(), DATE_FORMAT.format(subscription.getBillingDate()),
+                subscription.getCategory().getName(), createdAt, DATE_FORMAT.format(subscription.getBillingDate()),
                 formatMoney(subscription.getPrice()));
     }
 

@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 
 /** Повторює виклик методу після тимчасової помилки доступу до даних. */
 @Aspect
-@Component
+// Окреме ім'я не конфліктує з аспектом Retry, який автоматично реєструє Resilience4j.
+@Component("customRetryAspect")
 public class RetryAspect {
     @Around("@annotation(retry)")
     public Object retry(ProceedingJoinPoint joinPoint, RetryOnTransientFailure retry) throws Throwable {

@@ -21,7 +21,7 @@ class PdfTemplateRendererTest {
                 "documentNumber", "INV-15",
                 "issuedAt", "01.01.2030 10:00 EET",
                 "customer", "Олена",
-                "rows", List.of(new ReportLineDto("15", "Музика", "Олена", "Розваги", "02.01.2030", "8,50")),
+                "rows", List.of(new ReportLineDto("15", "Музика", "Олена", "Розваги", "01.01.2026 12:00 EET", "02.01.2030", "8,50")),
                 "subtotal", "8,50", "discount", "0,00", "total", "8,50", "currency", "грн", "timezone", "Europe/Kyiv");
 
         byte[] pdfBytes = renderer.render("receipt.ftlh", model);
@@ -51,7 +51,7 @@ class PdfTemplateRendererTest {
         List<ReportLineDto> rows = new ArrayList<>();
         for (int i = 1; i <= 100; i++) {
             rows.add(new ReportLineDto(Integer.toString(i), "Назва підписки " + i,
-                    "Користувач", "Категорія", "01.01.2030", "99,99"));
+                    "Користувач", "Категорія", "01.01.2026 12:00 EET", "01.01.2030", "99,99"));
         }
 
         byte[] pdfBytes = renderer.render("admin-subscriptions.ftlh", Map.of(

@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +41,9 @@ class SubscriptionReportServiceTest {
             Map<String, Object> model = invocation.getArgument(1);
             assertEquals("8,50", model.get("total"));
             assertEquals("Europe/Kyiv", model.get("timezone"));
-            assertEquals("02.01.2030", ((ReportLineDto) ((List<?>) model.get("rows")).get(0)).billingDate());
+            ReportLineDto row = (ReportLineDto) ((List<?>) model.get("rows")).get(0);
+            assertEquals("02.01.2030", row.billingDate());
+            assertEquals("01.01.2026 12:00 EET", row.createdAt());
             return pdf("receipt");
         });
         SubscriptionReportService service = new SubscriptionReportService(repository, renderer,
@@ -125,6 +128,7 @@ class SubscriptionReportServiceTest {
         subscription.setName("Музика");
         subscription.setPrice(new BigDecimal("8.50"));
         subscription.setBillingDate(LocalDate.of(2030, 1, 2));
+        subscription.setCreatedAt(Instant.parse("2026-01-01T10:00:00Z"));
         subscription.setUser(user);
         subscription.setCategory(category);
         return subscription;

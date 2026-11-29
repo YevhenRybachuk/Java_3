@@ -13,3 +13,5 @@ databaseChangeLog:
       file: db/changelog/changes/006-resilience-idempotency-shedlock.yaml
   - include:
       file: db/changelog/changes/007-auditing-and-batch-import.yaml
+  - include:
+      file: db/changelog/changes/008-normalize-revision-table-name.yaml
