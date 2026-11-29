@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-idempotency-and-shedlock
+      author: codex
+      changes:
+        # Складений первинний ключ прив'язує кожен ключ запиту до автентифікованого користувача.
+        - createTable:
+            tableName: idempotency_records
+            columns:
+              - column: { name: principal_id, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: idempotency_key, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: response_body, type: LONGTEXT }
+              - column: { name: created_at, type: TIMESTAMP, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: idempotency_records
+            columnNames: principal_id, idempotency_key
+            constraintName: pk_idempotency_records
+        # ShedLock зберігає тут блокування, щоб екземпляри сервісу координувалися через MySQL.
+        - createTable:
+            tableName: shedlock
+            columns:
+              - column: { name: name, type: VARCHAR(64), constraints: { primaryKey: true, nullable: false } }
+              - column: { name: lock_until, type: TIMESTAMP(3), constraints: { nullable: false } }
+              - column: { name: locked_at, type: TIMESTAMP(3), constraints: { nullable: false } }
+              - column: { name: locked_by, type: VARCHAR(255), constraints: { nullable: false } }

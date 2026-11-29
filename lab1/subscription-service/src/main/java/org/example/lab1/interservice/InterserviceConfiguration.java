@@ -6,6 +6,7 @@ import io.grpc.ManagedChannelBuilder;
 import org.example.lab1.interservice.grpc.GrpcSubscriptionAdapter;
 import org.example.lab1.interservice.http.HttpSubscriptionAdapter;
 import org.example.lab1.interservice.http.SubscriptionHttpClient;
+import org.example.lab1.interservice.ResilientSubscriptionAdapter;
 import org.example.lab1.interservice.port.SubscriptionLookup;
 import org.example.lab1.interservice.port.SubscriptionPriceLookup;
 import org.example.lab1.interservice.port.SubscriptionStatusLookup;
@@ -50,21 +51,32 @@ public class InterserviceConfiguration {
     }
 
     @Bean
-    SelectedSubscriptionAdapter selectedSubscriptionAdapter(
+    SelectedTransportAdapter selectedTransportAdapter(
             @Value("${interservice.adapter:http}") String adapter,
             HttpSubscriptionAdapter http, GrpcSubscriptionAdapter grpc) {
         return switch (adapter.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "http" -> new SelectedSubscriptionAdapter(http);
-            case "grpc" -> new SelectedSubscriptionAdapter(grpc);
+            case "http" -> new SelectedTransportAdapter(http, http, http);
+            case "grpc" -> new SelectedTransportAdapter(grpc, grpc, grpc);
             default -> throw new IllegalStateException("Unknown interservice.adapter '" + adapter + "'. Expected 'http' or 'grpc'.");
         };
     }
 
+    /** Додає механізми стійкості до вибраного протоколу перед передаванням викликів контролерам. */
+    @Bean
+    ResilientSubscriptionAdapter resilientSubscriptionAdapter(SelectedTransportAdapter adapter) {
+        return new ResilientSubscriptionAdapter(adapter.lookup(), adapter.price(), adapter.status());
+    }
+
+    @Bean
+    SelectedSubscriptionAdapter selectedSubscriptionAdapter(ResilientSubscriptionAdapter adapter) {
+        return new SelectedSubscriptionAdapter(adapter, adapter, adapter);
+    }
+
+    /** Приховує протокольний адаптер за портами, після чого до них підключається декоратор стійкості. */
+    public record SelectedTransportAdapter(SubscriptionLookup lookup, SubscriptionPriceLookup price,
+                                           SubscriptionStatusLookup status) { }
+
     /** Один вибраний адаптер надає всі три бізнес-операції сервісу A. */
     public record SelectedSubscriptionAdapter(SubscriptionLookup lookup, SubscriptionPriceLookup price,
-                                               SubscriptionStatusLookup status) {
-        SelectedSubscriptionAdapter(Object adapter) {
-            this((SubscriptionLookup) adapter, (SubscriptionPriceLookup) adapter, (SubscriptionStatusLookup) adapter);
-        }
-    }
+                                               SubscriptionStatusLookup status) { }
 }

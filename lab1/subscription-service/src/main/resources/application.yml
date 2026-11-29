@@ -41,7 +41,37 @@ interservice:
     connect-timeout: ${REPORTING_HTTP_CONNECT_TIMEOUT:1s}
     read-timeout: ${REPORTING_HTTP_READ_TIMEOUT:2s}
   grpc:
-    # gRPC endpoint і максимальний час виконання одного RPC-виклику.
+    # gRPC-адреса та максимальний час виконання одного RPC-виклику.
     host: ${REPORTING_GRPC_HOST:localhost}
     port: ${REPORTING_GRPC_PORT:9090}
     deadline: ${REPORTING_GRPC_DEADLINE:2s}
+resilience4j:
+  retry:
+    instances:
+      subscriptionProvider:
+        # maxAttempts враховує початковий виклик: значення 3 означає не більше двох повторів.
+        maxAttempts: ${RESILIENCE_MAX_ATTEMPTS:3}
+        waitDuration: ${RESILIENCE_RETRY_WAIT:200ms}
+        retryExceptions:
+          - org.example.lab1.interservice.exception.RemoteServiceUnavailableException
+        ignoreExceptions:
+          - org.example.lab1.interservice.exception.RemoteResourceNotFoundException
+          - org.example.lab1.interservice.exception.CircuitOpenException
+  circuitbreaker:
+    instances:
+      subscriptionProvider:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: ${RESILIENCE_WINDOW_SIZE:10}
+        minimumNumberOfCalls: ${RESILIENCE_MIN_CALLS:5}
+        failureRateThreshold: ${RESILIENCE_FAILURE_THRESHOLD:50}
+        waitDurationInOpenState: ${RESILIENCE_OPEN_WAIT:15s}
+        permittedNumberOfCallsInHalfOpenState: ${RESILIENCE_HALF_OPEN_CALLS:3}
+        recordExceptions:
+          - org.example.lab1.interservice.exception.RemoteServiceUnavailableException
+        ignoreExceptions:
+          - org.example.lab1.interservice.exception.RemoteResourceNotFoundException
+          - org.example.lab1.interservice.exception.CircuitOpenException
+jobs:
+  daily-report:
+    # Обидва екземпляри мають однаковий розклад, але ShedLock запускає метод лише на одному з них.
+    cron: ${DAILY_REPORT_CRON:0 * * * * *}
