@@ -33,12 +33,15 @@ spring:
 server:
   port: 8080
 interservice:
+  # Вибір реалізації портів: http (за замовчуванням) або grpc.
   adapter: ${INTERSERVICE_ADAPTER:http}
   http:
+    # Адреса reporting-service і явні межі очікування HTTP-відповіді.
     base-url: ${REPORTING_SERVICE_URL:http://localhost:8082}
     connect-timeout: ${REPORTING_HTTP_CONNECT_TIMEOUT:1s}
     read-timeout: ${REPORTING_HTTP_READ_TIMEOUT:2s}
   grpc:
+    # gRPC endpoint і максимальний час виконання одного RPC-виклику.
     host: ${REPORTING_GRPC_HOST:localhost}
     port: ${REPORTING_GRPC_PORT:9090}
     deadline: ${REPORTING_GRPC_DEADLINE:2s}

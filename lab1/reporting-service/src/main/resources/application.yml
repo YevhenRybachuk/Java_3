@@ -16,5 +16,6 @@ server:
 interservice:
   grpc:
     server:
+      # gRPC сервер запускається лише після явного увімкнення у конфігурації середовища.
       enabled: ${GRPC_SERVER_ENABLED:false}
       port: ${GRPC_SERVER_PORT:9090}

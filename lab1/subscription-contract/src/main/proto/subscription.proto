@@ -4,11 +4,14 @@ package subscription;
 option java_package = "org.example.contract.subscription";
 option java_multiple_files = true;
 
+// Спільний контракт: сервер reporting-service реалізує метод, а subscription-service його викликає.
 service SubscriptionCatalog {
   rpc GetSubscription (SubscriptionRequest) returns (SubscriptionReply);
 }
 
+// Ідентифікатор підписки, дані якої потрібно отримати.
 message SubscriptionRequest { int64 subscription_id = 1; }
+// Відповідь містить дані власника; price передається рядком, щоб точно зберегти десяткову ціну.
 message SubscriptionReply {
   int64 subscription_id = 1;
   int64 user_id = 2;

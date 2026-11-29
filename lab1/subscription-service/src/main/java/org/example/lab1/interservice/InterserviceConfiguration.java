@@ -19,6 +19,7 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 @Configuration
 public class InterserviceConfiguration {
+    /** Створює декларативний HTTP-клієнт і застосовує тайм-аути з application.yml. */
     @Bean
     SubscriptionHttpClient subscriptionHttpClient(
             @Value("${interservice.http.base-url}") String baseUrl,
@@ -31,12 +32,14 @@ public class InterserviceConfiguration {
         return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build().createClient(SubscriptionHttpClient.class);
     }
 
+    /** Один канал повторно використовується всіма gRPC-викликами та закривається разом із Spring. */
     @Bean(destroyMethod = "shutdownNow")
     ManagedChannel subscriptionChannel(@Value("${interservice.grpc.host}") String host,
                                        @Value("${interservice.grpc.port}") int port) {
         return ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
     }
 
+    /** Перевіряє налаштування на старті й вибирає рівно один адаптер для бізнес-портів. */
     @Bean
     HttpSubscriptionAdapter httpSubscriptionAdapter(SubscriptionHttpClient client) { return new HttpSubscriptionAdapter(client); }
 
@@ -57,6 +60,7 @@ public class InterserviceConfiguration {
         };
     }
 
+    /** Один вибраний адаптер надає всі три бізнес-операції сервісу A. */
     public record SelectedSubscriptionAdapter(SubscriptionLookup lookup, SubscriptionPriceLookup price,
                                                SubscriptionStatusLookup status) {
         SelectedSubscriptionAdapter(Object adapter) {
